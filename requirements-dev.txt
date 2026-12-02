@@ -1,0 +1,6 @@
+# For benchmark.py and train.py; the API itself needs only requirements.txt.
+-r requirements.txt
+fastembed>=0.8
+scipy
+pytest
+httpx
