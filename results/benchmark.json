@@ -1,0 +1,46 @@
+{
+  "rows": {
+    "A. Current: AST counts + top-200 char n-grams, MLP": {
+      "accuracy": 0.754,
+      "accuracy_ci": 0.02982522124347482,
+      "accuracy_min": 0.68,
+      "accuracy_max": 0.84,
+      "macro_f1": 0.7511942963783049,
+      "open_set_auroc": 0.5395
+    },
+    "B. Char 1-4-gram TF-IDF, logistic regression": {
+      "accuracy": 0.6240000000000001,
+      "accuracy_ci": 0.030251520439291787,
+      "accuracy_min": 0.52,
+      "accuracy_max": 0.68,
+      "macro_f1": 0.615065639569745,
+      "open_set_auroc": 0.4945
+    },
+    "C. Layout and naming style (24 features), logistic regression": {
+      "accuracy": 0.998,
+      "accuracy_ci": 0.003920000000000003,
+      "accuracy_min": 0.98,
+      "accuracy_max": 1.0,
+      "macro_f1": 0.9979949874686718,
+      "open_set_auroc": 0.885
+    },
+    "D. Pretrained code embeddings (jina-v2-base-code), logistic regression": {
+      "accuracy": 0.55,
+      "accuracy_ci": 0.02693762342070205,
+      "accuracy_min": 0.48,
+      "accuracy_max": 0.64,
+      "macro_f1": 0.5631001584213187,
+      "open_set_auroc": 0.4415
+    },
+    "E. Ensemble of B, C and D (mean probability)": {
+      "accuracy": 0.892,
+      "accuracy_ci": 0.01772448902256737,
+      "accuracy_min": 0.84,
+      "accuracy_max": 0.94,
+      "macro_f1": 0.8902645294162322,
+      "open_set_auroc": 0.7110000000000001
+    }
+  },
+  "best": "C. Layout and naming style (24 features), logistic regression",
+  "permutation_p": 0.004975124378109453
+}

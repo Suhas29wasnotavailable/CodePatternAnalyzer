@@ -4,8 +4,10 @@ import numpy as np
 import os
 import ast
 
-from sklearn.neural_network import MLPClassifier
-from sklearn.feature_extraction.text import CountVectorizer
+import json
+from pathlib import Path
+
+from stylometry import style
 
 app = FastAPI()
 
@@ -15,15 +17,6 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-)
-
-# -----------------------------
-# N-GRAM VECTORIZER (GLOBAL)
-# -----------------------------
-vectorizer = CountVectorizer(
-    analyzer='char',
-    ngram_range=(2, 4),  # bi-grams to 4-grams
-    max_features=200
 )
 
 # -----------------------------
@@ -77,17 +70,9 @@ def extract_structural_features(code: str):
 
 
 # -----------------------------
-# LOAD DATASET
+# LOAD DATASET (used by evaluate.py and train.py)
 # -----------------------------
 def load_dataset():
-    """Read data/<author>/*.py.
-
-    Only .py files count as samples, and an author folder with none is skipped.
-    Placeholder folders (author6..author10, which hold just a .gitkeep) used to
-    become five extra "authors" trained on a single empty file each, so the
-    model could answer "author8" for real code. Everything is sorted so that
-    training, and therefore every prediction, is the same on every machine.
-    """
     texts = []
     labels = []
 
@@ -95,74 +80,62 @@ def load_dataset():
 
     for author in sorted(os.listdir(base_path)):
         author_path = os.path.join(base_path, author)
-        if not os.path.isdir(author_path):
-            continue
 
-        for file in sorted(os.listdir(author_path)):
-            if not file.endswith(".py"):
-                continue
-            try:
-                with open(os.path.join(author_path, file), "r", encoding="utf-8") as f:
-                    code = f.read()
-            except (OSError, UnicodeDecodeError):
-                continue
-            if code.strip():
-                texts.append(code)
-                labels.append(author)
+        if os.path.isdir(author_path):
+            for file in sorted(os.listdir(author_path)):
+                if not file.endswith(".py"):
+                    continue
+                try:
+                    with open(os.path.join(author_path, file), "r", encoding="utf-8") as f:
+                        texts.append(f.read())
+                        labels.append(author)
+                except OSError:
+                    continue
 
     return texts, labels
 
 
-texts, labels = load_dataset()
-
 # -----------------------------
-# FIT N-GRAM VECTORIZER
+# THE SERVED MODEL
 # -----------------------------
-X_ngram = vectorizer.fit_transform(texts).toarray()
-
-# -----------------------------
-# STRUCTURAL FEATURES
-# -----------------------------
-X_struct = np.array([extract_structural_features(code)[0] for code in texts])
-
-# -----------------------------
-# COMBINE FEATURES
-# -----------------------------
-X = np.hstack((X_struct, X_ngram))
-y = np.array(labels)
-
-# -----------------------------
-# TRAIN MLP MODEL
-# -----------------------------
-model = MLPClassifier(
-    hidden_layer_sizes=(128, 64),
-    max_iter=500,
-    random_state=42
-)
-
-model.fit(X, y)
+# Fitted by train.py and stored as plain JSON, so the API starts without training anything and the
+# file loads under any scikit-learn version. Why this model: results/benchmark.md.
+MODEL = json.loads((Path(__file__).resolve().parent / "model.json").read_text())
+_MEAN = np.array(MODEL["mean"])
+_SCALE = np.array(MODEL["scale"])
+_COEF = np.array(MODEL["coef"])
+_INTERCEPT = np.array(MODEL["intercept"])
+_CLASSES = MODEL["classes"]
 
 
-# -----------------------------
-# API
-# -----------------------------
+def predict_with_evidence(code: str):
+    """Author probabilities, plus the style habits that pushed hardest toward the top author."""
+    z = (style(code) - _MEAN) / _SCALE
+    logits = _COEF @ z + _INTERCEPT
+    probs = np.exp(logits - logits.max())
+    probs /= probs.sum()
+    best = int(np.argmax(probs))
+    contrib = _COEF[best] * z
+    order = np.argsort(contrib)[::-1][:3]
+    evidence = [
+        {"feature": MODEL["features"][i], "contribution": round(float(contrib[i]), 3)}
+        for i in order if contrib[i] > 0
+    ]
+    return probs, evidence
+
+
 @app.post("/analyze")
 def analyze_code(data: dict):
     code = data.get("code", "")
 
-    struct_features, metrics = extract_structural_features(code)
-    ngram_features = vectorizer.transform([code]).toarray()[0]
-
-    combined = np.hstack((struct_features, ngram_features)).reshape(1, -1)
-
-    probs = model.predict_proba(combined)[0]
-    classes = model.classes_
+    _, metrics = extract_structural_features(code)
+    probs, evidence = predict_with_evidence(code)
 
     top_indices = np.argsort(probs)[::-1][:3]
 
     top_authors = [
         {
-            "name": classes[i],
+            "name": _CLASSES[i],
             "confidence": float(round(probs[i], 3))
         }
         for i in top_indices
@@ -174,4 +147,8 @@ def analyze_code(data: dict):
         "top_authors": top_authors,
         "metrics": metrics,
         "detected_language": "Python",
+        # Which habits decided it, so a prediction can be checked rather than trusted.
+        "style_evidence": evidence,
+        # Below the calibrated threshold the code may be by someone outside the training set.
+        "possibly_unknown_author": bool(probs.max() < MODEL["unknown_threshold"]),
     }
