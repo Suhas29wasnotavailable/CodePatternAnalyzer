@@ -1,5 +1,7 @@
 # CodePatternAnalyzer
 
+[![tests](https://github.com/Suhas29wasnotavailable/CodePatternAnalyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/Suhas29wasnotavailable/CodePatternAnalyzer/actions/workflows/tests.yml)
+
 Identify who wrote a piece of Python from style alone.
 
 Two programmers solving the same problem leave different fingerprints — how deeply they
@@ -116,7 +118,7 @@ Content-Type: application/json
 git clone https://github.com/Suhas29wasnotavailable/CodePatternAnalyzer
 cd CodePatternAnalyzer
 
-pip install fastapi uvicorn scikit-learn numpy
+pip install -r requirements.txt          # the API: fastapi, uvicorn, numpy
 uvicorn main:app --reload
 ```
 
