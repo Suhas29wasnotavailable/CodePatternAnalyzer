@@ -1,6 +1,8 @@
-# For benchmark.py and train.py; the API itself needs only requirements.txt.
+# For train.py, benchmark.py, evaluate.py and the tests; the API itself needs only requirements.txt.
 -r requirements.txt
-fastembed>=0.8
+scikit-learn>=1.4
 scipy
 pytest
-httpx
+httpx<0.28  # the starlette pinned by fastapi 0.104 needs the pre-0.28 client API
+# benchmark.py's pretrained code-embedding model (about 640 MB on first use)
+fastembed>=0.8
