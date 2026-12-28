@@ -17,12 +17,12 @@
       "open_set_auroc": 0.4945
     },
     "C. Layout and naming style (24 features), logistic regression": {
-      "accuracy": 0.998,
-      "accuracy_ci": 0.003920000000000003,
+      "accuracy": 0.9960000000000001,
+      "accuracy_ci": 0.005226666666666671,
       "accuracy_min": 0.98,
       "accuracy_max": 1.0,
-      "macro_f1": 0.9979949874686718,
-      "open_set_auroc": 0.885
+      "macro_f1": 0.9959899749373434,
+      "open_set_auroc": 0.8775000000000001
     },
     "D. Pretrained code embeddings (jina-v2-base-code), logistic regression": {
       "accuracy": 0.55,
@@ -38,7 +38,7 @@
       "accuracy_min": 0.84,
       "accuracy_max": 0.94,
       "macro_f1": 0.8902645294162322,
-      "open_set_auroc": 0.7110000000000001
+      "open_set_auroc": 0.6995
     }
   },
   "best": "C. Layout and naming style (24 features), logistic regression",

@@ -4,7 +4,7 @@
 style, identifier casing, spacing around operators and after commas, and how often the author reaches
 for type hints, f-strings, comprehensions, lambdas, classes and early returns.
 
-On this corpus these beat every other representation measured (99.8% under repeated
+On this corpus these beat every other representation measured (99.6% under repeated
 cross-validation; see results/benchmark.md), and unlike n-gram counts or embeddings each one is a
 habit a person can read and check.
 """
