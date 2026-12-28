@@ -1,6 +1,7 @@
 name: tests
 
-# The API tests against the committed model.json, on the Python version the API deploys with.
+# The API tests against the committed model.json, and unit tests for the 24 style features, on the
+# Python version the API deploys with.
 # fastembed (benchmark.py's code-embedding model) is deliberately not installed: it downloads a
 # 640 MB model the tests do not need.
 on:
@@ -18,4 +19,4 @@ jobs:
           python-version: "3.10"
           cache: pip
       - run: pip install -r requirements.txt "scikit-learn>=1.4" pytest "httpx<0.28"
-      - run: python -m pytest -q test_api.py
+      - run: python -m pytest -q test_api.py test_stylometry.py
