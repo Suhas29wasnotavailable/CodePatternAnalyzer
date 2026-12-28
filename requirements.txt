@@ -1,6 +1,6 @@
+# What the API needs at runtime. The served model is plain JSON scored with numpy (model.json,
+# written by train.py), so scikit-learn is not needed to serve, only to train: see
+# requirements-dev.txt.
 fastapi==0.104.1
 uvicorn==0.24.0
-scikit-learn==1.4.0
 numpy==1.26.4
-pandas==2.2.2
-python-multipart==0.0.6
