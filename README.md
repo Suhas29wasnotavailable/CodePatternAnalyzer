@@ -22,9 +22,9 @@ shuffle alone):
 |:--|:--|:--|
 | Original: 6 AST counts + top-200 char n-grams, MLP | 75.4% ± 3.0 | 0.54 |
 | Char 1–4-gram TF-IDF, logistic regression | 62.4% ± 3.0 | 0.49 |
-| **24 layout and naming features, logistic regression** | **99.8% ± 0.4** | **0.89** |
+| **24 layout and naming features, logistic regression** | **99.6% ± 0.5** | **0.88** |
 | Pretrained code embeddings (jina-v2-base-code), logistic regression | 55.0% ± 2.7 | 0.44 |
-| Ensemble of the last three | 89.2% ± 1.8 | 0.71 |
+| Ensemble of the last three | 89.2% ± 1.8 | 0.70 |
 
 The best model is significant at p = 0.005 by label-permutation test (the floor of a 200-shuffle
 test). Full table: [`results/benchmark.md`](results/benchmark.md).
@@ -36,7 +36,7 @@ Authorship lives in how the code *looks*: one author indents with a single space
 spaces around `=`, one writes type hints and docstrings, one decomposes everything into helpers.
 [`stylometry.py`](stylometry.py) measures those habits directly.
 
-**Read 99.8% as "this corpus", not "any code".** Each author here is unusually consistent, and real
+**Read 99.6% as "this corpus", not "any code".** Each author here is unusually consistent, and real
 attribution across projects, years and formatters (e.g. after `black`) is harder. The open-set
 column matters for that case: it measures whether the model can tell it is looking at an author it
 was never trained on, which the original model could not do at all.

@@ -120,7 +120,16 @@ def test_formatter_moves_the_features_it_should():
     assert before["single_quote_share"] > after["single_quote_share"]
 
 
-@pytest.mark.xfail(strict=True, reason="known bug: the [^=!<>]=[^=] window sees '+= ' and scores a spaced "
-                                        "augmented assignment as unspaced; fixing it needs retraining")
-def test_spaced_augmented_assignment_counts_as_spaced():
-    assert feat("total += 1\n")["spaces_around_eq"] == 1
+
+@pytest.mark.parametrize("code, expected", [
+    ("total += 1\n", 1), ("total+=1\n", 0), ("x //= 2\n", 1), ("x **= 2\n", 1), ("x: int = 1\n", 1),
+])
+def test_augmented_and_annotated_assignments_are_scored_by_their_spacing(code, expected):
+    """Regression for #5: a window over [^=]=[^=] started at the '+' and scored 'total += 1' unspaced."""
+    assert feat(code)["spaces_around_eq"] == expected
+
+
+@pytest.mark.parametrize("code", ["if a == b: pass\n", "if a >= b: pass\n", "if (n := 3): pass\n"])
+def test_comparisons_and_walrus_are_not_assignments(code):
+    # no assignment at all is neutral, not evidence the author never spaces '='
+    assert feat(code)["spaces_around_eq"] == 0.5

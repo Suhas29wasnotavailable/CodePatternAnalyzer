@@ -4,7 +4,7 @@
 style, identifier casing, spacing around operators and after commas, and how often the author reaches
 for type hints, f-strings, comprehensions, lambdas, classes and early returns.
 
-On this corpus these beat every other representation measured (99.8% under repeated
+On this corpus these beat every other representation measured (99.6% under repeated
 cross-validation; see results/benchmark.md), and unlike n-gram counts or embeddings each one is a
 habit a person can read and check.
 """
@@ -17,6 +17,10 @@ import tokenize
 from collections import Counter
 
 import numpy as np
+
+# An assignment operator, with the whitespace before it: `=`, `+=`, `//=`, `**=` and so on, but not
+# `==`, `!=`, `<=`, `>=` or `:=`. The lookbehind stops a match starting inside one of those.
+_ASSIGN = re.compile(r"(?<![=!<>:+\-*/%&|^@])(\s?)(?:\*\*|//|<<|>>|[-+*/%&|^@])?=(?!=)")
 
 STYLE_NAMES = [
     "indent_2", "indent_4", "indent_tabs", "blank_line_ratio", "comment_line_ratio",
@@ -61,7 +65,9 @@ def style(code: str) -> np.ndarray:
     camel = sum(bool(re.search(r"[a-z][A-Z]", w)) for w in idents)
     upper = sum(w.isupper() and len(w) > 1 for w in names)
     per_line = 1.0 / n
-    eq_ops = re.findall(r"[^=!<>]=[^=]", code)
+    # Whether the author puts a space before `=`. Scanning the whole operator matters: a window over
+    # `[^=]=[^=]` starts at the `+` of `total += 1` and scored spaced augmented assignments as unspaced.
+    spaced_before = [m.group(1) == " " for m in _ASSIGN.finditer(code)]
     return np.array([
         indents[2] / total_indent, indents[4] / total_indent, indents["tab"] / total_indent,
         1 - len(nonblank) / n,
@@ -71,7 +77,8 @@ def style(code: str) -> np.ndarray:
         lengths.mean(), np.percentile(lengths, 90), (lengths > 79).mean(),
         singles / max(singles + doubles, 1),
         snake / max(len(idents), 1), camel / max(len(idents), 1), upper / max(len(names), 1),
-        sum(" = " in m or m.startswith(" ") for m in eq_ops) / max(len(eq_ops), 1),
+        # No assignments says nothing about the habit, so score it neutral rather than "never spaces".
+        sum(spaced_before) / len(spaced_before) if spaced_before else 0.5,
         code.count(", ") / max(code.count(","), 1),
         len(re.findall(r"\)\s*->|:\s*(int|str|list|dict|List|Dict|Optional|bool|float)\b", code)) * per_line,
         len(re.findall(r"\bf[\"']", code)) * per_line,
