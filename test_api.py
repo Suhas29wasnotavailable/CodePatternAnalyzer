@@ -30,6 +30,23 @@ def test_unparseable_code_does_not_crash():
     assert body["metrics"] == {}
 
 
+def test_missing_empty_or_non_string_code_is_rejected_not_guessed():
+    for payload in ({}, {"code": ""}, {"code": "  \n\t"}, {"code": None}, {"code": 123}, {"code": ["x = 1"]}):
+        response = client.post("/analyze", json=payload)
+        assert response.status_code == 422, payload
+        assert "author_prediction" not in response.json()
+
+
+def test_oversized_code_is_rejected():
+    response = client.post("/analyze", json={"code": "x = 1\n" * (main.MAX_CODE_CHARS // 6 + 1)})
+    assert response.status_code == 422
+
+
+def test_deeply_nested_code_still_gets_an_answer():
+    code = "x = " + "(" * 1000 + "1" + ")" * 1000 + "\n"
+    assert client.post("/analyze", json={"code": code}).status_code == 200
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

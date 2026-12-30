@@ -86,7 +86,8 @@ and kept in `data/<author>/`. The corpus is third-party code used purely as trai
 
 ## API
 
-A single FastAPI endpoint. The model trains once at startup and stays in memory.
+A single FastAPI endpoint. The model is fitted by `train.py` and loaded from `model.json` at startup;
+nothing is trained when the API starts.
 
 ```bash
 POST /analyze
@@ -111,6 +112,9 @@ Content-Type: application/json
   }
 }
 ```
+
+`code` must be a non-blank string of at most 200,000 characters. Anything else (missing, empty,
+`null`, a number) gets a `422` naming the problem, rather than a prediction for an arbitrary author.
 
 ## Running it locally
 

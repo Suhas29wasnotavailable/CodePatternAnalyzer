@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from pydantic import BaseModel, Field, field_validator
 from fastapi.middleware.cors import CORSMiddleware
 import numpy as np
 import os
@@ -124,9 +125,25 @@ def predict_with_evidence(code: str):
     return probs, evidence
 
 
+MAX_CODE_CHARS = 200_000  # ~5,000 lines; the largest training file is far smaller
+
+
+class AnalyzeRequest(BaseModel):
+    # A missing, empty or non-string "code" used to get either a 500 (null, numbers) or a confident
+    # prediction for an arbitrary author (empty input). Both are now a 422 that says what is wrong.
+    code: str = Field(max_length=MAX_CODE_CHARS)
+
+    @field_validator("code")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("code is empty: there is no style to attribute")
+        return value
+
+
 @app.post("/analyze")
-def analyze_code(data: dict):
-    code = data.get("code", "")
+def analyze_code(data: AnalyzeRequest):
+    code = data.code
 
     _, metrics = extract_structural_features(code)
     probs, evidence = predict_with_evidence(code)
