@@ -133,3 +133,10 @@ def test_augmented_and_annotated_assignments_are_scored_by_their_spacing(code, e
 def test_comparisons_and_walrus_are_not_assignments(code):
     # no assignment at all is neutral, not evidence the author never spaces '='
     assert feat(code)["spaces_around_eq"] == 0.5
+
+
+def test_fstrings_count_toward_quote_style_on_every_python_version():
+    # Python 3.12 tokenizes f-strings as FSTRING_START, not STRING, so they used to be skipped there.
+    code = "a = f'x{b}'\nc = f'y'\nd = \"z\"\n"
+    share = style(code)[STYLE_NAMES.index("single_quote_share")]
+    assert share == pytest.approx(2 / 3)
