@@ -22,6 +22,13 @@ import numpy as np
 # `==`, `!=`, `<=`, `>=` or `:=`. The lookbehind stops a match starting inside one of those.
 _ASSIGN = re.compile(r"(?<![=!<>:+\-*/%&|^@])(\s?)(?:\*\*|//|<<|>>|[-+*/%&|^@])?=(?!=)")
 
+# From Python 3.12 an f-string is tokenized as FSTRING_START ... FSTRING_END rather than one STRING,
+# (and 3.14 adds TSTRING_START for t-strings), so counting STRING alone silently dropped f-strings from
+# the quote-style feature there: the same file scored differently on 3.10 and on 3.12.
+_STRING_STARTS = {tokenize.STRING} | {
+    getattr(tokenize, name) for name in ("FSTRING_START", "TSTRING_START") if hasattr(tokenize, name)
+}
+
 STYLE_NAMES = [
     "indent_2", "indent_4", "indent_tabs", "blank_line_ratio", "comment_line_ratio",
     "inline_comment_ratio", "docstring_count", "mean_line_length", "p90_line_length",
@@ -52,8 +59,8 @@ def style(code: str) -> np.ndarray:
         for tok in tokenize.generate_tokens(io.StringIO(code).readline):
             if tok.type == tokenize.NAME:
                 names.append(tok.string)
-            elif tok.type == tokenize.STRING:
-                body = tok.string.lstrip("rbuRBUfF")
+            elif tok.type in _STRING_STARTS:
+                body = tok.string.lstrip("rbuRBUfFtT")
                 singles += body.startswith("'")
                 doubles += body.startswith('"')
             elif tok.type == tokenize.COMMENT and tok.line.strip() and not tok.line.strip().startswith("#"):
